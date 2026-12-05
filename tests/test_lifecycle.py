@@ -133,7 +133,15 @@ def test_finalizer_from_released_event_callback_hands_off(make_emulator, connect
     dev_a = connect(make_emulator())
     dev_a.set_event_cb(lambda ev, reason, _keep=emu_b: None)
     del emu_b
-    del dev_a  # closed on a daemon thread; the CLOSED event releases the callback
+    # Device.__del__ closes on a daemon thread. Hold that close until `del dev_a` has
+    # freed the Device, or the CLOSED event can run first and the Device's own
+    # reference, dropped on this thread, becomes the last one.
+    gate = threading.Event()
+    close_device = pyshieldnet.client._close_device
+    monkeypatch.setattr(pyshieldnet.client, "_close_device",
+                        lambda *a: (gate.wait(10), close_device(*a)))
+    del dev_a  # the CLOSED event then releases the callback, and with it emu_b
+    gate.set()
     assert wait_for(lambda: calls, 10)
     assert calls[-1][1] == "event"
     assert wait_for(lambda: st_b.host is None, 15)
