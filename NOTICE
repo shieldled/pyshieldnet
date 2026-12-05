@@ -1,0 +1,39 @@
+pyshieldnet
+Copyright (c) 2025-2026 BlackShield LDA
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It is built together with, and its binaries contain, the following components.
+
+libshieldnet-client (Apache License 2.0)
+  Copyright (c) 2025-2026 BlackShield LDA
+  https://github.com/shieldled/libshieldnet-client
+  compiled from source; not in this repository, but its sources are in the sdist
+  under third_party/libshieldnet-client, with its own LICENSE and NOTICE.
+
+libshieldnet (Apache License 2.0)
+  Copyright (c) 2025-2026 BlackShield LDA
+  https://github.com/shieldled/libshieldnet
+  compiled from source; not in this repository, but its sources are in the sdist
+  under third_party/libshieldnet, with its own LICENSE and NOTICE.
+
+mdns (The Unlicense, public domain)
+  2017 Mattias Jansson, https://github.com/mjansson/mdns
+  libshieldnet-client vendor/mdns/mdns.h
+
+LZ4 (BSD 2-Clause License)
+  Copyright (C) 2011-2023, Yann Collet.
+  libshieldnet vendor/lz4.c, lz4.h (licence text at the head of lz4.c)
+
+KCP (MIT License)
+  Copyright (c) 2017 Lin Wei (skywind3000 at gmail.com)
+  libshieldnet vendor/ikcp.c, ikcp.h, modified by BlackShield LDA; the changes
+  are listed in ikcp.h's header.
+
+libsodium (ISC License)
+  Copyright (c) 2013-2026 Frank Denis <j at pureftpd dot org>
+  https://libsodium.org
+  Linked statically into the extension by default (PYSHIELDNET_SODIUM=shared
+  links it dynamically instead); not distributed in this repository.
+
+The full licence texts are in LICENSE.

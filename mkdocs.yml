@@ -1,0 +1,103 @@
+# Copyright (c) 2025-2026 BlackShield LDA
+# SPDX-License-Identifier: Apache-2.0
+# The documentation site, published to GitHub Pages by .github/workflows/docs.yml.
+# index.md, changelog.md and examples.md include README.md, CHANGELOG.md and examples/
+# (README and sources), and api.md is generated from the package's docstrings by
+# mkdocstrings (static analysis; nothing is built or imported), so each text has one
+# source. Local preview:
+#   pip install -r docs/requirements.txt && mkdocs serve
+site_name: pyshieldnet
+site_description: Python bindings for ShieldNet devices over ShieldNet v1 (libshieldnet-client, libshieldnet)
+repo_url: https://github.com/shieldled/pyshieldnet
+repo_name: shieldled/pyshieldnet
+edit_uri: ""
+site_url: https://shieldled.github.io/pyshieldnet/
+exclude_docs: |
+  requirements.txt
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - navigation.sections
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-4
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-7
+        name: Light mode
+
+plugins:
+  - search
+  - include-markdown
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: google
+            show_source: false
+            show_root_heading: true
+            show_root_full_path: true
+            members_order: source
+            filters: ["!^_"]
+            merge_init_into_class: true
+            separate_signature: true
+            show_signature_annotations: true
+            line_length: 80
+  # llms.txt and llms-full.txt (https://llmstxt.org) at the site root, for LLMs.
+  - llmstxt:
+      markdown_description: >-
+        pyshieldnet is the Python binding for ShieldNet devices over ShieldNet v1: a client
+        (discover, connect, control, stream pixel frames) over libshieldnet-client, key derivation
+        and AEAD helpers, and a device emulator over libshieldnet for tests.
+      full_output: llms-full.txt
+      sections:
+        Start here:
+          - index.md: What the package is, installation, a first program, and licensing
+          - agents.md: Rules and entry points for LLMs and coding agents
+          - client.md: The client API, errors and threading rules
+          - api.md: Every public class and function, from the docstrings
+        Optional:
+          - device-emulator.md: The device emulator for tests
+          - keys.md: Key derivation and AEAD helpers
+          - examples.md: Example programs and their sources
+          - building.md: Building from source
+          - changelog.md: Release notes
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Overview: index.md
+  - Client: client.md
+  - Device emulator: device-emulator.md
+  - Keys: keys.md
+  - Examples: examples.md
+  - API reference: api.md
+  - For AI assistants: agents.md
+  - Building: building.md
+  - Testing: testing.md
+  - Releasing: releasing.md
+  - Changelog: changelog.md
+  - libshieldnet-client: https://shieldled.github.io/libshieldnet-client/
+  - libshieldnet: https://github.com/shieldled/libshieldnet
+  - Specification: https://github.com/shieldled/shieldnet-protocol

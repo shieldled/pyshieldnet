@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=77", "cffi>=2.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyshieldnet"
+version = "1.0.0"
+description = "Python bindings for ShieldNet devices (libshieldnet-client, libshieldnet)"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "BlackShield LDA"}]
+requires-python = ">=3.10"
+dependencies = ["cffi>=2.0"]
+keywords = ["shieldled", "shieldnet", "led"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: C",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: Free Threading :: 3 - Stable",
+    "Topic :: System :: Networking",
+]
+
+[project.urls]
+Homepage = "https://github.com/shieldled/pyshieldnet"
+Documentation = "https://shieldled.github.io/pyshieldnet/"
+Issues = "https://github.com/shieldled/pyshieldnet/issues"
+Changelog = "https://github.com/shieldled/pyshieldnet/blob/master/CHANGELOG.md"
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-timeout>=2.3"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+packages = ["pyshieldnet"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+timeout = 120
+timeout_method = "thread"
+
+# Release wheels: manylinux only, as the C libraries are tested on Linux only. Built from
+# the sdist, so they also check that it builds without the libshieldnet checkouts.
+[tool.cibuildwheel]
+build = "cp310-* cp311-* cp312-* cp313-* cp314-* cp314t-*"
+skip = "*-musllinux_*"
+test-requires = ["pytest>=8", "pytest-timeout>=2.3"]
+test-sources = ["tests"]
+test-command = "python -m pytest -q -rs"
+
+[tool.cibuildwheel.linux]
+before-all = "sh ci/build-libsodium.sh"
+test-environment = {PYSHIELDNET_REQUIRE_NET = "1"}
+
+[tool.uv]
+cache-keys = [{file = "pyproject.toml"}, {file = "setup.py"}, {file = "build_ffi.py"}, {file = "csrc/*"}, {env = "PYSHIELDNET_SODIUM"}, {env = "SHIELDNET_DIR"}, {env = "SHIELDNET_CLIENT_DIR"}, {env = "PKG_CONFIG_PATH"}, {file = ".deps/sn/src/*.c"}, {file = ".deps/sn/vendor/*.[ch]"}, {file = ".deps/sn/port/*.[ch]"}, {file = ".deps/sn/include/**/*.h"}, {file = ".deps/snc/src/*.[ch]"}, {file = ".deps/snc/include/*.h"}, {file = ".deps/snc/vendor/mdns/*.h"}]

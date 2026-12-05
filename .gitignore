@@ -1,0 +1,12 @@
+plans/
+.venv/
+.venv-ft/
+build/
+*.so
+*.o
+*.egg-info/
+__pycache__/
+.deps/
+dist/
+third_party/
+site/

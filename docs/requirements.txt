@@ -1,0 +1,9 @@
+# Copyright (c) 2025-2026 BlackShield LDA
+# SPDX-License-Identifier: Apache-2.0
+mkdocs==1.6.1
+mkdocs-material==9.8.2
+mkdocs-include-markdown-plugin==7.3.2
+mkdocs-llmstxt==0.5.1
+mkdocstrings==1.0.8
+mkdocstrings-python==2.0.11
+ruff==0.17.6  # mkdocstrings wraps long signatures with it

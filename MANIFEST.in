@@ -1,0 +1,8 @@
+include build_ffi.py CHANGELOG.md
+include csrc/*.c csrc/*.h csrc/*.map
+include ci/build-libsodium.sh
+graft docs
+graft examples
+graft tests
+prune .deps
+global-exclude __pycache__ *.py[cod] *.so *.o

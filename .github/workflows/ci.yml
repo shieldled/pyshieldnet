@@ -1,0 +1,223 @@
+name: pyshieldnet
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Linux only, as the C libraries. The build compiles libshieldnet and
+# libshieldnet-client from sibling checkouts, and the KDF test compares its vectors
+# with shieldnet-protocol's; all three are checked out at the release tags pinned below.
+# Bump the pins together, after running the suite against them. libsodium (1.0.22, shared
+# and a PIC static archive) comes from ci/build-libsodium.sh into ~/.local, here and in
+# the release wheels.
+#
+# Release: the sdist carries the two libraries' sources (setup.py), the wheels are built
+# from it with cibuildwheel (pyproject.toml), and a v* tag that matches the version in
+# pyproject.toml publishes both to PyPI through trusted publishing (the "pypi"
+# environment; PyPI must list this repository and workflow as a trusted publisher).
+# Reproduce a job locally with the three repositories checked out next to this one:
+#   cd pyshieldnet && uv venv && uv pip install -e '.[test]' && \
+#       PYSHIELDNET_REQUIRE_NET=1 .venv/bin/pytest
+
+env:
+  LIBSHIELDNET_REF: "1d040d80dd6685cfbd44e316ff8e1e2649dec8c6"         # v1.1.0
+  LIBSHIELDNET_CLIENT_REF: "7596425cc72f19943fee9300c570cd8b53bf7e72"  # v1.0.1
+  SHIELDNET_PROTOCOL_REF: "6b98ee9d0ed669f90e1eb70f4a948a070bcb6e1f"   # v1.0.0
+  UV_PYTHON_PREFERENCE: only-managed  # never the runner's system or tool-cache Python
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }} (libsodium ${{ matrix.sodium }})
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-24.04"') }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { python: "3.10",  sodium: static }
+          - { python: "3.12",  sodium: static }
+          - { python: "3.12",  sodium: shared }
+          - { python: "3.13",  sodium: static }
+          - { python: "3.14",  sodium: static }
+          - { python: "3.14t", sodium: static }
+    env:
+      PYSHIELDNET_SODIUM: ${{ matrix.sodium }}
+      PYSHIELDNET_REQUIRE_NET: "1"
+      # Free-threaded build: keep the GIL off (pyshieldnet must not re-enable it).
+      PYTHON_GIL: ${{ endsWith(matrix.python, 't') && '0' || '' }}
+    defaults:
+      run:
+        working-directory: pyshieldnet
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pyshieldnet
+      - name: Check out libshieldnet
+        uses: actions/checkout@v4
+        with:
+          repository: shieldled/libshieldnet
+          ref: ${{ env.LIBSHIELDNET_REF }}
+          path: libshieldnet
+          persist-credentials: false
+      - name: Check out libshieldnet-client
+        uses: actions/checkout@v4
+        with:
+          repository: shieldled/libshieldnet-client
+          ref: ${{ env.LIBSHIELDNET_CLIENT_REF }}
+          path: libshieldnet-client
+          persist-credentials: false
+      - name: Check out shieldnet-protocol
+        uses: actions/checkout@v4
+        with:
+          repository: shieldled/shieldnet-protocol
+          ref: ${{ env.SHIELDNET_PROTOCOL_REF }}
+          path: shieldnet-protocol
+          persist-credentials: false
+      # uv's python-build-standalone interpreters: setup-python's link every extension
+      # with an rpath to the tool cache, which a static build must not carry.
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - name: Python ${{ matrix.python }}
+        run: |
+          uv venv --python "${{ matrix.python }}" "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/venv/bin/python" -VV
+          # A plain "3.14" could resolve to a free-threaded build: check the variant.
+          "$RUNNER_TEMP/venv/bin/python" -c "import sys, sysconfig; ft = bool(sysconfig.get_config_var('Py_GIL_DISABLED')); assert ft == '${{ matrix.python }}'.endswith('t'), sys.version"
+      - name: Cache libsodium
+        uses: actions/cache@v4
+        with:
+          path: ~/.local
+          key: libsodium-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pyshieldnet/ci/build-libsodium.sh') }}
+      - name: Install libsodium
+        run: ci/build-libsodium.sh
+      - name: Build
+        run: uv pip install --python "$RUNNER_TEMP/venv/bin/python" -e '.[test]'
+      - name: Free-threaded import keeps the GIL off
+        if: endsWith(matrix.python, 't')
+        run: python -X dev -W error -c "import sys, pyshieldnet.client, pyshieldnet.device; assert not sys._is_gil_enabled()"
+      - name: Test
+        run: python -m pytest -rs
+      - name: Example smoke test
+        run: python examples/loopback.py
+
+  sdist:
+    name: sdist
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-24.04"') }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pyshieldnet
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pyshieldnet
+      - name: Check out libshieldnet
+        uses: actions/checkout@v4
+        with:
+          repository: shieldled/libshieldnet
+          ref: ${{ env.LIBSHIELDNET_REF }}
+          path: libshieldnet
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out libshieldnet-client
+        uses: actions/checkout@v4
+        with:
+          repository: shieldled/libshieldnet-client
+          ref: ${{ env.LIBSHIELDNET_CLIENT_REF }}
+          path: libshieldnet-client
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      # build_ffi.py runs during the sdist build too, and checks for libsodium.
+      - name: Cache libsodium
+        uses: actions/cache@v4
+        with:
+          path: ~/.local
+          key: libsodium-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pyshieldnet/ci/build-libsodium.sh') }}
+      - name: Install libsodium
+        run: ci/build-libsodium.sh
+      - name: Build sdist
+        run: uv build --sdist -o dist
+      - name: Check sdist
+        run: |
+          sdist=$(ls dist/pyshieldnet-*.tar.gz)
+          tar -xzOf "$sdist" --wildcards '*/third_party/SOURCES'
+          listing=$(tar -tzf "$sdist")
+          for f in LICENSE NOTICE third_party/libshieldnet/LICENSE third_party/libshieldnet-client/LICENSE; do
+            printf '%s\n' "$listing" | grep -x "pyshieldnet-[^/]*/$f" >/dev/null || { echo "sdist lacks $f"; exit 1; }
+          done
+      - name: Tag matches version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "$(ls dist)" = "pyshieldnet-${GITHUB_REF_NAME#v}.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdist
+          path: pyshieldnet/dist/*.tar.gz
+          retention-days: 14
+
+  wheels:
+    name: Wheels (${{ matrix.arch }})
+    needs: sdist
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdist
+          path: sdist
+      - name: Locate sdist
+        run: echo "SDIST=$(ls sdist/pyshieldnet-*.tar.gz)" >> "$GITHUB_ENV"
+      - uses: pypa/cibuildwheel@f9b966cfadf4109556cadc5bb39ddb72d0ce664e  # v4.3.5
+        with:
+          package-dir: ${{ env.SDIST }}
+          output-dir: wheelhouse
+      - name: Check wheels
+        run: |
+          for whl in wheelhouse/*.whl; do
+            python3 -m zipfile -l "$whl" | grep -q 'dist-info/licenses/LICENSE'
+            python3 -m zipfile -l "$whl" | grep -q 'dist-info/licenses/NOTICE'
+            rm -rf "$RUNNER_TEMP/whl" && mkdir -p "$RUNNER_TEMP/whl" && python3 -m zipfile -e "$whl" "$RUNNER_TEMP/whl"
+            so=$(ls "$RUNNER_TEMP"/whl/pyshieldnet/_native*.so)
+            if readelf -d "$so" | grep -Eq 'libsodium|RUNPATH|RPATH'; then
+              readelf -d "$so"; echo "$whl: a wheel must not need libsodium or an rpath"; exit 1
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-linux-${{ matrix.arch }}
+          path: wheelhouse/*.whl
+          retention-days: 14
+
+  publish:
+    name: Publish to PyPI
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, sdist, wheels]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/pyshieldnet/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
