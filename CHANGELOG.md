@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.0] - 2026-12-06
+
+Built on libshieldnet 1.1.0 and libshieldnet-client 1.0.2.
 
 ### Changed
 
