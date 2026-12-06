@@ -10,7 +10,7 @@ from pyshieldnet import client
 
 
 def test_version():
-    assert client.version() == "1.0.1"
+    assert client.version() == "1.0.2"
 
 
 @pytest.mark.skipif(shutil.which("nm") is None, reason="nm not available")

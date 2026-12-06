@@ -143,7 +143,7 @@ pyshieldnet also includes these open-source projects:
 
 | Project | License |
 |---|---|
-| [libshieldnet-client](https://github.com/shieldled/libshieldnet-client) 1.0.1 | Apache 2.0 |
+| [libshieldnet-client](https://github.com/shieldled/libshieldnet-client) 1.0.2 | Apache 2.0 |
 | [libshieldnet](https://github.com/shieldled/libshieldnet) 1.1.0 | Apache 2.0 |
 | [libsodium](https://libsodium.org) 1.0.22 | ISC |
 | [LZ4](https://github.com/lz4/lz4) 1.10.0 | BSD 2-Clause |

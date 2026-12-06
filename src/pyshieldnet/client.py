@@ -306,9 +306,11 @@ class Context:
     def discover(self, timeout_ms=3000):
         """Browse mDNS for `timeout_ms` for ShieldNet devices and return a list of `Found`.
 
-        Browses `_sled_s1._udp`, `_sled_l1._udp` and `_sled_x1._udp` on every up IPv4
-        interface. Blocks for the whole timeout (an expired timeout is the normal end); browse
-        for a few seconds. A device seen on two interfaces is reported once per interface.
+        Finds devices of every family: asks the network which service types it has (DNS-SD
+        service type enumeration) and browses each `_sled_<family>._udp` one, such as the
+        ESP32-S3 reference board's `_sled_s3._udp`, plus `_sled_s1._udp`, `_sled_l1._udp`
+        and `_sled_x1._udp` directly, on every up IPv4 interface. Blocks for the whole
+        timeout (an expired timeout is the normal end); browse for a few seconds. A device seen on two interfaces is reported once per interface.
         Raises `EIO` when no interface could be opened, `EBusy` while another discovery runs on
         this context.
         """

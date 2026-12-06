@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- `Context.discover()` finds devices of every family, the ESP32-S3 reference board
+  (`_sled_s3._udp`) among them: built on a libshieldnet-client that enumerates the
+  service types on the network and browses every `_sled_<family>._udp` one, as the
+  specification now asks. Before, it browsed a fixed list, and finding the board
+  needed `discover_services(["_sled_s3._udp"])`.
+
 ## [1.0.0] - 2026-12-05
 
 First release. Built on libshieldnet 1.1.0 and libshieldnet-client 1.0.1.
