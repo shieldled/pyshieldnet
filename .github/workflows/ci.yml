@@ -32,7 +32,7 @@ concurrency:
 env:
   LIBSHIELDNET_REF: "1d040d80dd6685cfbd44e316ff8e1e2649dec8c6"         # v1.1.0
   LIBSHIELDNET_CLIENT_REF: "c811222e9148a40b17046da81819e0746e0f858f"  # v1.0.2
-  SHIELDNET_PROTOCOL_REF: "6789bb12c2313d09a92d6bbb99e4c54aeac7865a"   # v1.1.0
+  SHIELDNET_PROTOCOL_REF: "596fc4c6c29e6388a74cb6b6827075487f15bf88"   # v1.0.1
   UV_PYTHON_PREFERENCE: only-managed  # never the runner's system or tool-cache Python
 
 jobs:
