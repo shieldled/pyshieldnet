@@ -45,6 +45,16 @@ Each result has the device's address, port and name. Turn the name into a device
 with `device_id_from_instance(f.instance)`. Building your own kind of device? Use
 `ctx.discover_services(["_mydevice._udp"])` to look for it instead.
 
+Finding nothing? Check your firewall. Devices answer straight back to the port the
+search was sent from, and a firewall that drops incoming traffic by default (such as
+`ufw`) throws those answers away. With `ufw`, allow answers from your network:
+
+```sh
+sudo ufw allow in on eth0 from 192.168.1.0/24 port 5353 proto udp
+```
+
+Use your own interface and network in place of `eth0` and `192.168.1.0/24`.
+
 ## Connect
 
 `ctx.connect(addr, port, device_id, psk)` returns a `Device`. The key is the device's
